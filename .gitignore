@@ -1,0 +1,115 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+/app_check_debug.json
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Local Android build output and SDK settings
+/android/build/
+/android/app/build/
+/android/.gradle/
+/android/.kotlin/
+/android/local.properties
+
+# Local credentials and signing material
+.env
+.env.*
+!.env.example
+app_check_debug*.json
+*firebase-adminsdk*.json
+service-account*.json
+serviceAccount*.json
+key.properties
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+*.pfx
+*.pkcs8
+*.pkcs12
+*.env
+.envrc
+*service_account*.json
+*service-account*.json
+*serviceAccount*.json
+*adminsdk*.json
+application_default_credentials.json
+credentials.json
+client_secret*.json
+*app_check_debug*.json
+*app-check-debug*.json
+
+# Firebase CLI, emulator exports and local browser profiles
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+firebase-export-*/
+chrome-device/
+edge-device/
+.chrome-profile/
+.edge-profile/
+
+# Local databases, private datasets and test exports
+*.sqlite
+*.sqlite3
+*.db
+*.db-*
+*.sqlite-*
+*.sqlite3-*
+*.hive
+local_data/
+private_data/
+test_exports/
+
+# Distribution artifacts, backups and temporary files
+*.apk
+*.aab
+*.apks
+*.bak
+*.backup
+*.tmp
+*.temp
+*.swo
+*~
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,458 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function hasValidProfileFields() {
+        return request.resource.data.keys().hasOnly([
+                 'uid',
+                 'fullName',
+                 'email',
+                 'role',
+                 'createdAt',
+                 'updatedAt'
+               ])
+            && request.resource.data.keys().hasAll([
+                 'uid',
+                 'fullName',
+                 'email',
+                 'role',
+                 'createdAt',
+                 'updatedAt'
+               ])
+            && request.resource.data.uid == userId
+            && request.resource.data.fullName is string
+            && request.resource.data.email is string
+            && request.resource.data.role == 'businessUser'
+            && request.resource.data.createdAt is timestamp
+            && request.resource.data.updatedAt is timestamp;
+      }
+
+      allow read: if isOwner();
+      allow create: if isOwner() && hasValidProfileFields();
+      allow update: if isOwner()
+                    && hasValidProfileFields()
+                    && request.resource.data.uid == resource.data.uid
+                    && request.resource.data.email == resource.data.email
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.role == resource.data.role;
+      allow delete: if false;
+    }
+
+    match /customers/{customerId} {
+      function isOwner() {
+        return request.auth != null
+            && resource.data.userId == request.auth.uid;
+      }
+
+      function hasValidCustomer() {
+        return request.resource.data.keys().hasOnly([
+                 'customerId',
+                 'userId',
+                 'name',
+                 'phone',
+                 'email',
+                 'address',
+                 'createdAt',
+                 'updatedAt'
+               ])
+            && request.resource.data.keys().hasAll([
+                 'customerId',
+                 'userId',
+                 'name',
+                 'phone',
+                 'email',
+                 'address',
+                 'createdAt',
+                 'updatedAt'
+               ])
+            && request.resource.data.customerId == customerId
+            && request.resource.data.userId == request.auth.uid
+            && request.resource.data.name is string
+            && request.resource.data.name.size() > 0
+            && request.resource.data.name.size() <= 120
+            && request.resource.data.phone is string
+            && request.resource.data.phone.size() > 0
+            && request.resource.data.phone.size() <= 32
+            && request.resource.data.email is string
+            && request.resource.data.email.size() > 0
+            && request.resource.data.email.size() <= 254
+            && request.resource.data.address is string
+            && request.resource.data.address.size() > 0
+            && request.resource.data.address.size() <= 500
+            && request.resource.data.createdAt is timestamp
+            && request.resource.data.updatedAt is timestamp;
+      }
+
+      allow read: if request.auth != null
+                  && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid
+                    && hasValidCustomer()
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner()
+                    && hasValidCustomer()
+                    && request.resource.data.customerId == resource.data.customerId
+                    && request.resource.data.userId == resource.data.userId
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner();
+    }
+
+    match /appointments/{appointmentId} {
+      function isOwner() {
+        return request.auth != null
+            && resource.data.userId == request.auth.uid;
+      }
+
+      function customerBelongsToUser(customerId) {
+        return exists(
+                 /databases/$(database)/documents/customers/$(customerId)
+               )
+            && get(
+                 /databases/$(database)/documents/customers/$(customerId)
+               ).data.customerId == customerId
+            && get(
+                 /databases/$(database)/documents/customers/$(customerId)
+               ).data.userId == request.auth.uid;
+      }
+
+      function hasValidAppointment() {
+        return request.resource.data.keys().hasOnly([
+                 'appointmentId',
+                 'userId',
+                 'customerId',
+                 'date',
+                 'time',
+                 'location',
+                 'status',
+                 'createdAt',
+                 'updatedAt'
+               ])
+            && request.resource.data.keys().hasAll([
+                 'appointmentId',
+                 'userId',
+                 'customerId',
+                 'date',
+                 'time',
+                 'location',
+                 'status',
+                 'createdAt',
+                 'updatedAt'
+               ])
+            && request.resource.data.appointmentId == appointmentId
+            && request.resource.data.userId == request.auth.uid
+            && request.resource.data.customerId is string
+            && request.resource.data.date is timestamp
+            && request.resource.data.time is string
+            && request.resource.data.time.matches(
+                 '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+               )
+            && request.resource.data.location is string
+            && request.resource.data.location.size() > 0
+            && request.resource.data.location.size() <= 200
+            && request.resource.data.status in [
+                 'scheduled',
+                 'completed',
+                 'cancelled'
+               ]
+            && request.resource.data.createdAt is timestamp
+            && request.resource.data.updatedAt is timestamp
+            && customerBelongsToUser(request.resource.data.customerId);
+      }
+
+      allow read: if request.auth != null
+                  && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid
+                    && hasValidAppointment()
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner()
+                    && hasValidAppointment()
+                    && request.resource.data.appointmentId
+                       == resource.data.appointmentId
+                    && request.resource.data.userId == resource.data.userId
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner();
+    }
+
+    match /tasks/{taskId} {
+      function isOwner() {
+        return request.auth != null
+            && resource.data.userId == request.auth.uid;
+      }
+
+      function hasValidTask() {
+        return request.resource.data.keys().hasOnly([
+                 'taskId',
+                 'userId',
+                 'title',
+                 'description',
+                 'dueDate',
+                 'priority',
+                 'completionStatus',
+                 'createdAt',
+                 'updatedAt'
+               ])
+            && request.resource.data.keys().hasAll([
+                 'taskId',
+                 'userId',
+                 'title',
+                 'description',
+                 'dueDate',
+                 'priority',
+                 'completionStatus',
+                 'createdAt',
+                 'updatedAt'
+               ])
+            && request.resource.data.taskId == taskId
+            && request.resource.data.userId == request.auth.uid
+            && request.resource.data.title is string
+            && request.resource.data.title.size() > 0
+            && request.resource.data.title.size() <= 120
+            && request.resource.data.description is string
+            && request.resource.data.description.size() <= 2000
+            && request.resource.data.dueDate is timestamp
+            && request.resource.data.priority in ['Low', 'Medium', 'High']
+            && request.resource.data.completionStatus is bool
+            && request.resource.data.createdAt is timestamp
+            && request.resource.data.updatedAt is timestamp;
+      }
+
+      allow read: if request.auth != null
+                  && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid
+                    && hasValidTask()
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner()
+                    && hasValidTask()
+                    && request.resource.data.taskId == resource.data.taskId
+                    && request.resource.data.userId == resource.data.userId
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner();
+    }
+
+    match /businessCategories/{categoryId} {
+      function isOwner() {
+        return request.auth != null
+            && resource.data.userId == request.auth.uid;
+      }
+
+      function hasValidCategory() {
+        return request.resource.data.keys().hasOnly([
+                 'categoryId',
+                 'userId',
+                 'name',
+                 'type',
+                 'createdAt',
+                 'updatedAt'
+               ])
+            && request.resource.data.keys().hasAll([
+                 'categoryId',
+                 'userId',
+                 'name',
+                 'type',
+                 'createdAt',
+                 'updatedAt'
+               ])
+            && request.resource.data.categoryId == categoryId
+            && request.resource.data.userId == request.auth.uid
+            && request.resource.data.name is string
+            && request.resource.data.name.size() > 0
+            && request.resource.data.name.size() <= 80
+            && request.resource.data.type in ['sales', 'expense']
+            && request.resource.data.createdAt is timestamp
+            && request.resource.data.updatedAt is timestamp;
+      }
+
+      allow read: if request.auth != null
+                  && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid
+                    && hasValidCategory()
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner()
+                    && hasValidCategory()
+                    && request.resource.data.categoryId == resource.data.categoryId
+                    && request.resource.data.userId == resource.data.userId
+                    && request.resource.data.type == resource.data.type
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner();
+    }
+
+    match /businessRecords/{businessRecordId} {
+      function isOwner() {
+        return request.auth != null
+            && resource.data.userId == request.auth.uid;
+      }
+
+      function categoryMatchesUserAndType() {
+        let categoryPath = /databases/$(database)/documents/businessCategories/$(request.resource.data.categoryId);
+        return exists(categoryPath)
+            && get(categoryPath).data.categoryId
+               == request.resource.data.categoryId
+            && get(categoryPath).data.userId == request.auth.uid
+            && get(categoryPath).data.type == request.resource.data.type
+            && get(categoryPath).data.name == request.resource.data.categoryName;
+      }
+
+      function hasValidBusinessRecord() {
+        return request.resource.data.keys().hasOnly([
+                 'businessRecordId',
+                 'userId',
+                 'type',
+                 'categoryId',
+                 'categoryName',
+                 'amount',
+                 'recordDate',
+                 'note',
+                 'createdAt',
+                 'updatedAt'
+               ])
+            && request.resource.data.keys().hasAll([
+                 'businessRecordId',
+                 'userId',
+                 'type',
+                 'categoryId',
+                 'categoryName',
+                 'amount',
+                 'recordDate',
+                 'note',
+                 'createdAt',
+                 'updatedAt'
+               ])
+            && request.resource.data.businessRecordId == businessRecordId
+            && request.resource.data.userId == request.auth.uid
+            && request.resource.data.type in ['sales', 'expense']
+            && request.resource.data.categoryId is string
+            && request.resource.data.categoryName is string
+            && request.resource.data.categoryName.size() > 0
+            && request.resource.data.categoryName.size() <= 80
+            && request.resource.data.amount is number
+            && request.resource.data.amount >= 0
+            && request.resource.data.recordDate is timestamp
+            && request.resource.data.note is string
+            && request.resource.data.note.size() <= 500
+            && request.resource.data.createdAt is timestamp
+            && request.resource.data.updatedAt is timestamp
+            && categoryMatchesUserAndType();
+      }
+
+      allow read: if request.auth != null
+                  && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid
+                    && hasValidBusinessRecord()
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner()
+                    && hasValidBusinessRecord()
+                    && request.resource.data.businessRecordId
+                       == resource.data.businessRecordId
+                    && request.resource.data.userId == resource.data.userId
+                    && request.resource.data.type == resource.data.type
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner();
+    }
+
+    match /meetingSummaries/{summaryId} {
+      function isOwner() {
+        return request.auth != null
+            && resource.data.userId == request.auth.uid;
+      }
+
+      function hasValidMeetingSummary() {
+        return request.resource.data.keys().hasOnly([
+                 'summaryId',
+                 'userId',
+                 'title',
+                 'meetingDate',
+                 'meetingNotes',
+                 'inputMethod',
+                 'summary',
+                 'keyDiscussionPoints',
+                 'decisions',
+                 'actionItems',
+                 'followUpItems',
+                 'createdAt',
+                 'updatedAt'
+               ])
+            && request.resource.data.keys().hasAll([
+                 'summaryId',
+                 'userId',
+                 'title',
+                 'meetingDate',
+                 'meetingNotes',
+                 'inputMethod',
+                 'summary',
+                 'keyDiscussionPoints',
+                 'decisions',
+                 'actionItems',
+                 'followUpItems',
+                 'createdAt',
+                 'updatedAt'
+               ])
+            && request.resource.data.summaryId == summaryId
+            && request.resource.data.userId == request.auth.uid
+            && request.resource.data.title is string
+            && request.resource.data.title.size() > 0
+            && request.resource.data.title.size() <= 120
+            && request.resource.data.meetingDate is timestamp
+            && request.resource.data.meetingNotes is string
+            && request.resource.data.meetingNotes.size() > 0
+            && request.resource.data.meetingNotes.size() <= 12000
+            && request.resource.data.inputMethod in [
+                 'text',
+                 'voice',
+                 'audio',
+                 'video'
+               ]
+            && request.resource.data.summary is string
+            && request.resource.data.summary.size() > 0
+            && request.resource.data.summary.size() <= 8000
+            && request.resource.data.keyDiscussionPoints is list
+            && request.resource.data.keyDiscussionPoints.size() <= 50
+            && request.resource.data.decisions is list
+            && request.resource.data.decisions.size() <= 50
+            && request.resource.data.actionItems is list
+            && request.resource.data.actionItems.size() <= 50
+            && request.resource.data.followUpItems is list
+            && request.resource.data.followUpItems.size() <= 50
+            && request.resource.data.createdAt is timestamp
+            && request.resource.data.updatedAt is timestamp;
+      }
+
+      allow read: if request.auth != null
+                  && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid
+                    && hasValidMeetingSummary()
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner()
+                    && hasValidMeetingSummary()
+                    && request.resource.data.summaryId == resource.data.summaryId
+                    && request.resource.data.userId == resource.data.userId
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

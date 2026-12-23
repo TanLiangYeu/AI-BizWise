@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1006407851259",
+    "project_id": "ai-bizwise-777d2",
+    "storage_bucket": "ai-bizwise-777d2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1006407851259:android:285a425c7dd4b386f9245e",
+        "android_client_info": {
+          "package_name": "com.example.fyp2"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDQEWzDlfHe7DcfO_ljHe7_ObzGdU9PRHI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
